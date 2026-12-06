@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advance Laminates – Product Catalogues</title>
+<meta name="description" content="View and download Advance Decorative Laminates product catalogues (PDF).">
+<style>
+  :root { --blue:#1d4f91; --gold:#c9a24a; --bg:#eef3f9; --card:#fff; --text:#1f2a37; --muted:#5b6b7f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--blue); color:#fff; padding:28px 20px 24px; text-align:center; border-bottom:4px solid var(--gold); }
+  header h1 { margin:0; font-size:1.7rem; letter-spacing:.5px; }
+  header p { margin:6px 0 0; opacity:.85; }
+  main { max-width:1000px; margin:0 auto; padding:20px 16px 40px; }
+  .search { width:100%; padding:12px 14px; font-size:1rem; border:1px solid #c8d3e0; border-radius:10px; margin:4px 0 18px; }
+  h2 { font-size:1.05rem; color:var(--blue); margin:26px 0 10px; text-transform:uppercase; letter-spacing:.6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); display:flex; flex-direction:column; gap:6px; }
+  .card h3 { margin:0; font-size:1.05rem; }
+  .card .meta { color:var(--muted); font-size:.85rem; }
+  .card .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .btn { flex:1; text-align:center; padding:9px 10px; border-radius:8px; text-decoration:none; font-weight:600; font-size:.9rem; }
+  .view { background:var(--blue); color:#fff; }
+  .dl { border:1px solid var(--blue); color:var(--blue); }
+  .wa { background:#25d366; color:#fff; flex:0 0 auto; }
+  .hidden { display:none !important; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
+  footer a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Advance Laminates – Product Catalogues</h1>
+  <p>Tap <b>View</b> to open a catalogue, or <b>Download</b> to save the PDF</p>
+</header>
+<main>
+  <input class="search" id="q" type="search" placeholder="Search catalogues (e.g. flutes, ceiling, exterior)…">
+  <div id="list"></div>
+</main>
+<footer>
+  Catalogues by Advance Decorative Laminates · Official website: <a href="https://www.advancelam.com" rel="noopener">advancelam.com</a>
+</footer>
+<script>
+const catalogues = [
+  { group:"Flawless Flutes (Louvers)", items:[
+    { title:"Flawless Flutes L1", note:"Vol-2 · Series 15000, 16000", file:"flawless-flutes-L1.pdf" },
+    { title:"Flawless Flutes XL1", note:"Louver panels", file:"flawless-flutes-XL1.pdf" },
+    { title:"Flawless Flutes XL2", note:"Louver panels", file:"flawless-flutes-XL2.pdf" },
+    { title:"Flawless Flutes X-1 & X-2", note:"Louver panels", file:"flawless-flutes-X1-X2.pdf" },
+    { title:"Flawless Flutes X-3 & X-4", note:"Louver panels", file:"flawless-flutes-X3-X4.pdf" },
+    { title:"Flawless Flutes X-5", note:"Louver panels", file:"flawless-flutes-X5.pdf" },
+  ]},
+  { group:"Ceiling & Wall Panels", items:[
+    { title:"Tetra Ceiling Panel", note:"Ceiling panel", file:"tetra-ceiling-panel.pdf" },
+    { title:"Soffit Ceiling Panel", note:"Ceiling panel", file:"soffit-ceiling-panel.pdf" },
+    { title:"Hexa Panel", note:"Wall panel", file:"hexa-panel.pdf" },
+    { title:"XDPC", note:"Panel folder", file:"xdpc.pdf" },
+  ]},
+  { group:"Laminates", items:[
+    { title:"EWC Collection", note:"Exterior wall cladding · 6mm HPL", file:"ewc-exterior-wall-cladding.pdf" },
+    { title:"Nexa Laminate", note:"Vol-6 · 100% phenolic liner laminate", file:"nexa-laminate.pdf" },
+    { title:"SPF Laminate", note:"Matte finish ASA surfaces", file:"spf-laminate.pdf" },
+  ]},
+];
+
+const list = document.getElementById("list");
+const pageUrl = location.href.replace(/[#?].*$/, "").replace(/index\.html$/, "");
+for (const g of catalogues) {
+  const sec = document.createElement("section");
+  sec.innerHTML = `<h2>${g.group}</h2><div class="grid"></div>`;
+  const grid = sec.querySelector(".grid");
+  for (const c of g.items) {
+    const href = "catalogue/" + c.file;
+    const share = encodeURIComponent(`${c.title} catalogue: ${pageUrl}${href}`);
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.search = (c.title + " " + c.note + " " + g.group).toLowerCase();
+    card.innerHTML = `<h3>${c.title}</h3><div class="meta">${c.note}</div>
+      <div class="actions">
+        <a class="btn view" href="${href}" target="_blank" rel="noopener">View</a>
+        <a class="btn dl" href="${href}" download>Download</a>
+        <a class="btn wa" href="https://wa.me/?text=${share}" target="_blank" rel="noopener" title="Share on WhatsApp">Share</a>
+      </div>`;
+    grid.appendChild(card);
+  }
+  list.appendChild(sec);
+}
+
+document.getElementById("q").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  for (const sec of list.children) {
+    let any = false;
+    for (const card of sec.querySelectorAll(".card")) {
+      const hit = !q || card.dataset.search.includes(q);
+      card.classList.toggle("hidden", !hit);
+      any ||= hit;
+    }
+    sec.classList.toggle("hidden", !any);
+  }
+});
+</script>
+</body>
+</html>
