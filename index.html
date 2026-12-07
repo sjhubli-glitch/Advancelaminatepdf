@@ -87,6 +87,11 @@ const catalogues = [
     { title:"EWC Collection", note:"Exterior wall cladding · 6mm HPL", file:"ewc-exterior-wall-cladding.pdf", tags:"exterior cladding outdoor facade hpl 6mm laminate" },
     { title:"Nexa Laminate", note:"Vol-6 · 100% phenolic liner laminate", file:"nexa-laminate.pdf", tags:"liner backer phenolic laminate" },
     { title:"SPF Laminate", note:"Matte finish ASA surfaces", file:"spf-laminate.pdf", tags:"matte anti fingerprint asa laminate" },
+    { title:"SPC Laminate", note:"1.25mm · 90° bendable", file:"spc-laminate.pdf", tags:"bendable 1.25mm 1.25 mm flexible laminate sparkles" },
+    { title:"Acrylic & PU Laminate", note:"High gloss acrylic and PU finishes", file:"acrylic-pu-laminate.pdf", tags:"acrylic pu gloss glossy laminate" },
+    { title:"Xclusive Designs", note:"Advance X · New edition 26-27", file:"xclusive-designs.pdf", tags:"x exclusive xclusive designs laminate" },
+    { title:"The One MM Laminate", note:"1mm · Vol-06 · European collection", file:"one-mm-laminate-1mm.pdf", tags:"1mm 1 mm one mm european laminate" },
+    { title:"The Omega Series", note:"0.8mm · Vol-09 · 100% phenolic laminate", file:"omega-series-0.8mm.pdf", tags:"0.8mm 0.8 mm omega phenolic laminate" },
   ]},
 ];
 
@@ -111,7 +116,7 @@ for (const g of catalogues) {
 }
 
 // Quick-search chips
-const chips = ["Nexa", "Flutes", "Ceiling", "Exterior", "SPF", "Hexa"];
+const chips = ["Nexa", "Omega", "1mm", "SPC", "Acrylic", "Flutes", "Ceiling", "Exterior"];
 document.getElementById("chips").innerHTML = chips.map(w => `<span class="chip">${w}</span>`).join("");
 document.getElementById("chips").addEventListener("click", e => {
   if (e.target.classList.contains("chip")) { q.value = e.target.textContent; update(); q.focus(); }
