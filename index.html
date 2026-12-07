@@ -4,27 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Advance Laminates – Product Catalogues</title>
-<meta name="description" content="View and download Advance Decorative Laminates product catalogues (PDF).">
+<meta name="description" content="Search, view and download Advance Decorative Laminates product catalogues (PDF).">
 <style>
   :root { --blue:#1d4f91; --gold:#c9a24a; --bg:#eef3f9; --card:#fff; --text:#1f2a37; --muted:#5b6b7f; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
-  header { background:var(--blue); color:#fff; padding:28px 20px 24px; text-align:center; border-bottom:4px solid var(--gold); }
+  header { background:var(--blue); color:#fff; padding:28px 20px 70px; text-align:center; border-bottom:4px solid var(--gold); }
   header h1 { margin:0; font-size:1.7rem; letter-spacing:.5px; }
   header p { margin:6px 0 0; opacity:.85; }
-  main { max-width:1000px; margin:0 auto; padding:20px 16px 40px; }
-  .search { width:100%; padding:12px 14px; font-size:1rem; border:1px solid #c8d3e0; border-radius:10px; margin:4px 0 18px; }
+  main { max-width:1000px; margin:0 auto; padding:0 16px 40px; }
+
+  /* Search with suggestions */
+  .searchbox { position:relative; max-width:640px; margin:-46px auto 8px; }
+  .searchbox .icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:1.2rem; pointer-events:none; }
+  #q { width:100%; padding:16px 44px 16px 48px; font-size:1.1rem; border:2px solid var(--gold); border-radius:14px;
+       box-shadow:0 6px 18px rgba(0,0,0,.15); outline:none; background:#fff; }
+  #q:focus { border-color:var(--blue); }
+  #clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); border:0; background:none; font-size:1.4rem;
+           color:var(--muted); cursor:pointer; display:none; }
+  #suggest { position:absolute; left:0; right:0; top:calc(100% + 6px); background:#fff; border-radius:12px;
+             box-shadow:0 10px 28px rgba(0,0,0,.18); overflow:hidden; z-index:10; display:none; max-height:70vh; overflow-y:auto; }
+  .sug { padding:12px 14px; border-bottom:1px solid #edf1f6; }
+  .sug:last-child { border-bottom:0; }
+  .sug.active { background:#f3f7fd; }
+  .sug .t { font-weight:700; }
+  .sug .t mark { background:#fde9b8; color:inherit; border-radius:3px; padding:0 1px; }
+  .sug .m { color:var(--muted); font-size:.85rem; margin:2px 0 8px; }
+  .sug .actions { display:flex; gap:8px; }
+  .noresult { padding:14px; color:var(--muted); }
+  .chips { text-align:center; margin:10px 0 4px; }
+  .chip { display:inline-block; margin:4px; padding:6px 12px; border-radius:20px; background:#fff; border:1px solid #c8d3e0;
+          color:var(--blue); font-size:.9rem; cursor:pointer; }
+
   h2 { font-size:1.05rem; color:var(--blue); margin:26px 0 10px; text-transform:uppercase; letter-spacing:.6px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
   .card { background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); display:flex; flex-direction:column; gap:6px; }
   .card h3 { margin:0; font-size:1.05rem; }
   .card .meta { color:var(--muted); font-size:.85rem; }
-  .card .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .card .actions { display:flex; gap:8px; margin-top:8px; }
   .btn { flex:1; text-align:center; padding:9px 10px; border-radius:8px; text-decoration:none; font-weight:600; font-size:.9rem; }
   .view { background:var(--blue); color:#fff; }
-  .dl { border:1px solid var(--blue); color:var(--blue); }
-  .wa { background:#25d366; color:#fff; flex:0 0 auto; }
-  .hidden { display:none !important; }
+  .dl { border:1px solid var(--blue); color:var(--blue); background:#fff; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
   footer a { color:var(--blue); }
 </style>
@@ -32,10 +52,16 @@
 <body>
 <header>
   <h1>Advance Laminates – Product Catalogues</h1>
-  <p>Tap <b>View</b> to open a catalogue, or <b>Download</b> to save the PDF</p>
+  <p>Search a catalogue, then tap <b>View</b> or <b>Download</b></p>
 </header>
 <main>
-  <input class="search" id="q" type="search" placeholder="Search catalogues (e.g. flutes, ceiling, exterior)…">
+  <div class="searchbox">
+    <span class="icon">🔍</span>
+    <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search… e.g. Nexa, Flutes, Ceiling" aria-label="Search catalogues">
+    <button id="clear" aria-label="Clear search">×</button>
+    <div id="suggest" role="listbox"></div>
+  </div>
+  <div class="chips" id="chips"></div>
   <div id="list"></div>
 </main>
 <footer>
@@ -44,61 +70,110 @@
 <script>
 const catalogues = [
   { group:"Flawless Flutes (Louvers)", items:[
-    { title:"Flawless Flutes L1", note:"Vol-2 · Series 15000, 16000", file:"flawless-flutes-L1.pdf" },
-    { title:"Flawless Flutes XL1", note:"Louver panels", file:"flawless-flutes-XL1.pdf" },
-    { title:"Flawless Flutes XL2", note:"Louver panels", file:"flawless-flutes-XL2.pdf" },
-    { title:"Flawless Flutes X-1 & X-2", note:"Louver panels", file:"flawless-flutes-X1-X2.pdf" },
-    { title:"Flawless Flutes X-3 & X-4", note:"Louver panels", file:"flawless-flutes-X3-X4.pdf" },
-    { title:"Flawless Flutes X-5", note:"Louver panels", file:"flawless-flutes-X5.pdf" },
+    { title:"Flawless Flutes L1", note:"Vol-2 · Series 15000, 16000", file:"flawless-flutes-L1.pdf", tags:"louver louvers ps fluted wall panel" },
+    { title:"Flawless Flutes XL1", note:"Louver panels", file:"flawless-flutes-XL1.pdf", tags:"louver louvers fluted wall panel" },
+    { title:"Flawless Flutes XL2", note:"Louver panels", file:"flawless-flutes-XL2.pdf", tags:"louver louvers fluted wall panel" },
+    { title:"Flawless Flutes X-1 & X-2", note:"Louver panels", file:"flawless-flutes-X1-X2.pdf", tags:"x1 x2 louver louvers fluted wall panel" },
+    { title:"Flawless Flutes X-3 & X-4", note:"Louver panels", file:"flawless-flutes-X3-X4.pdf", tags:"x3 x4 louver louvers fluted wall panel" },
+    { title:"Flawless Flutes X-5", note:"Louver panels", file:"flawless-flutes-X5.pdf", tags:"x5 louver louvers fluted wall panel" },
   ]},
   { group:"Ceiling & Wall Panels", items:[
-    { title:"Tetra Ceiling Panel", note:"Ceiling panel", file:"tetra-ceiling-panel.pdf" },
-    { title:"Soffit Ceiling Panel", note:"Ceiling panel", file:"soffit-ceiling-panel.pdf" },
-    { title:"Hexa Panel", note:"Wall panel", file:"hexa-panel.pdf" },
-    { title:"XDPC", note:"Panel folder", file:"xdpc.pdf" },
+    { title:"Tetra Ceiling Panel", note:"Ceiling panel", file:"tetra-ceiling-panel.pdf", tags:"ceiling false ceiling" },
+    { title:"Soffit Ceiling Panel", note:"Ceiling panel", file:"soffit-ceiling-panel.pdf", tags:"ceiling false ceiling soffit" },
+    { title:"Hexa Panel", note:"Wall panel", file:"hexa-panel.pdf", tags:"hexagon wall panel" },
+    { title:"XDPC", note:"Panel folder", file:"xdpc.pdf", tags:"panel" },
   ]},
   { group:"Laminates", items:[
-    { title:"EWC Collection", note:"Exterior wall cladding · 6mm HPL", file:"ewc-exterior-wall-cladding.pdf" },
-    { title:"Nexa Laminate", note:"Vol-6 · 100% phenolic liner laminate", file:"nexa-laminate.pdf" },
-    { title:"SPF Laminate", note:"Matte finish ASA surfaces", file:"spf-laminate.pdf" },
+    { title:"EWC Collection", note:"Exterior wall cladding · 6mm HPL", file:"ewc-exterior-wall-cladding.pdf", tags:"exterior cladding outdoor facade hpl 6mm laminate" },
+    { title:"Nexa Laminate", note:"Vol-6 · 100% phenolic liner laminate", file:"nexa-laminate.pdf", tags:"liner backer phenolic laminate" },
+    { title:"SPF Laminate", note:"Matte finish ASA surfaces", file:"spf-laminate.pdf", tags:"matte anti fingerprint asa laminate" },
   ]},
 ];
 
+const all = catalogues.flatMap(g => g.items.map(c => ({ ...c, group:g.group,
+  href:"catalogue/" + c.file,
+  text:(c.title + " " + c.note + " " + c.tags).toLowerCase().replace(/[-&·,]/g, " ") })));
+
+const esc = s => s.replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
+const buttons = c => `<div class="actions">
+  <a class="btn view" href="${c.href}" target="_blank" rel="noopener">View</a>
+  <a class="btn dl" href="${c.href}" download>Download</a></div>`;
+
+// Full list (below the search)
 const list = document.getElementById("list");
-const pageUrl = location.href.replace(/[#?].*$/, "").replace(/index\.html$/, "");
 for (const g of catalogues) {
   const sec = document.createElement("section");
-  sec.innerHTML = `<h2>${g.group}</h2><div class="grid"></div>`;
-  const grid = sec.querySelector(".grid");
-  for (const c of g.items) {
-    const href = "catalogue/" + c.file;
-    const share = encodeURIComponent(`${c.title} catalogue: ${pageUrl}${href}`);
-    const card = document.createElement("div");
-    card.className = "card";
-    card.dataset.search = (c.title + " " + c.note + " " + g.group).toLowerCase();
-    card.innerHTML = `<h3>${c.title}</h3><div class="meta">${c.note}</div>
-      <div class="actions">
-        <a class="btn view" href="${href}" target="_blank" rel="noopener">View</a>
-        <a class="btn dl" href="${href}" download>Download</a>
-        <a class="btn wa" href="https://wa.me/?text=${share}" target="_blank" rel="noopener" title="Share on WhatsApp">Share</a>
-      </div>`;
-    grid.appendChild(card);
-  }
+  sec.innerHTML = `<h2>${g.group}</h2><div class="grid">` +
+    all.filter(c => c.group === g.group).map(c =>
+      `<div class="card"><h3>${esc(c.title)}</h3><div class="meta">${esc(c.note)}</div>${buttons(c)}</div>`).join("") +
+    `</div>`;
   list.appendChild(sec);
 }
 
-document.getElementById("q").addEventListener("input", e => {
-  const q = e.target.value.trim().toLowerCase();
-  for (const sec of list.children) {
-    let any = false;
-    for (const card of sec.querySelectorAll(".card")) {
-      const hit = !q || card.dataset.search.includes(q);
-      card.classList.toggle("hidden", !hit);
-      any ||= hit;
-    }
-    sec.classList.toggle("hidden", !any);
-  }
+// Quick-search chips
+const chips = ["Nexa", "Flutes", "Ceiling", "Exterior", "SPF", "Hexa"];
+document.getElementById("chips").innerHTML = chips.map(w => `<span class="chip">${w}</span>`).join("");
+document.getElementById("chips").addEventListener("click", e => {
+  if (e.target.classList.contains("chip")) { q.value = e.target.textContent; update(); q.focus(); }
 });
+
+// Suggestions
+const q = document.getElementById("q"), box = document.getElementById("suggest"), clearBtn = document.getElementById("clear");
+let results = [], active = -1;
+
+function search(term) {
+  const words = term.toLowerCase().replace(/[-&·,]/g, " ").split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return all
+    .map(c => {
+      const tokens = c.text.split(/\s+/);
+      let score = 0;
+      for (const w of words) {
+        if (c.title.toLowerCase().startsWith(w)) score += 5;
+        else if (tokens.some(t => t.startsWith(w))) score += 3;
+        else if (c.text.includes(w)) score += 1;
+        else return null;               // every word must match
+      }
+      return { c, score };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score)
+    .map(r => r.c);
+}
+
+function highlight(title, term) {
+  let out = esc(title);
+  for (const w of term.trim().split(/\s+/).filter(x => x.length > 0)) {
+    const re = new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
+    out = out.replace(re, "<mark>$1</mark>");
+  }
+  return out;
+}
+
+function render() {
+  const term = q.value;
+  clearBtn.style.display = term ? "block" : "none";
+  if (!term.trim()) { box.style.display = "none"; return; }
+  box.innerHTML = results.length
+    ? results.map((c, i) => `<div class="sug${i === active ? " active" : ""}" role="option">
+        <div class="t">${highlight(c.title, term)}</div>
+        <div class="m">${esc(c.note)}</div>${buttons(c)}</div>`).join("")
+    : `<div class="noresult">No catalogue found for “${esc(term)}”. Try Nexa, Flutes, Ceiling…</div>`;
+  box.style.display = "block";
+}
+
+function update() { results = search(q.value); active = results.length ? 0 : -1; render(); }
+
+q.addEventListener("input", update);
+q.addEventListener("focus", () => { if (q.value.trim()) render(); });
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" && results.length) { active = (active + 1) % results.length; render(); e.preventDefault(); }
+  else if (e.key === "ArrowUp" && results.length) { active = (active - 1 + results.length) % results.length; render(); e.preventDefault(); }
+  else if (e.key === "Enter" && active >= 0) { window.open(results[active].href, "_blank", "noopener"); }
+  else if (e.key === "Escape") { box.style.display = "none"; }
+});
+clearBtn.addEventListener("click", () => { q.value = ""; update(); q.focus(); });
+document.addEventListener("click", e => { if (!e.target.closest(".searchbox") && !e.target.closest(".chips")) box.style.display = "none"; });
 </script>
 </body>
 </html>
