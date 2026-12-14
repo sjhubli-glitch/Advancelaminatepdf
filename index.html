@@ -80,8 +80,7 @@
     <h4 id="sheetTitle"></h4>
     <div class="sub">Share this catalogue</div>
     <a class="opt" id="shWa" target="_blank" rel="noopener">🟢 WhatsApp (send link)</a>
-    <button class="opt" id="shFile" type="button">📄 Send PDF file (WhatsApp, Email…)</button>
-    <button class="opt" id="shMore" type="button">📤 More apps</button>
+    <button class="opt" id="shMore" type="button">📤 Send link via other apps</button>
     <button class="opt" id="shCopy" type="button">🔗 Copy link</button>
     <button class="opt cancel" id="shClose" type="button">Cancel</button>
     <div class="status" id="shStatus"></div>
@@ -209,8 +208,6 @@ document.addEventListener("click", e => { if (!e.target.closest(".searchbox") &&
 const sheet = document.getElementById("sheet"), shStatus = document.getElementById("shStatus");
 const base = location.href.replace(/[#?].*$/, "").replace(/index\.html$/, "");
 let shareItem = null;
-const canShareFiles = !!(navigator.canShare && navigator.canShare({ files:[new File([""], "t.pdf", { type:"application/pdf" })] }));
-document.getElementById("shFile").style.display = canShareFiles ? "" : "none";
 document.getElementById("shMore").style.display = navigator.share ? "" : "none";
 
 document.addEventListener("click", e => {
@@ -236,18 +233,6 @@ document.getElementById("shCopy").onclick = async () => {
   const url = base + shareItem.href;
   try { await navigator.clipboard.writeText(url); shStatus.textContent = "Link copied ✓"; }
   catch { prompt("Copy this link:", url); }
-};
-document.getElementById("shFile").onclick = async () => {
-  shStatus.textContent = "Preparing PDF… please wait";
-  try {
-    const blob = await (await fetch(shareItem.href)).blob();
-    const file = new File([blob], shareItem.file, { type:"application/pdf" });
-    shStatus.textContent = "";
-    await navigator.share({ files:[file], title:shareItem.title });
-    closeSheet();
-  } catch (err) {
-    shStatus.textContent = err.name === "AbortError" ? "" : "Could not send the file. Try WhatsApp (send link).";
-  }
 };
 </script>
 </body>
