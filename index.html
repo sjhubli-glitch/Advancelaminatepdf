@@ -214,6 +214,8 @@ const sheet = document.getElementById("sheet"), shStatus = document.getElementBy
       shGo = document.getElementById("shGo"), shDl = document.getElementById("shDl");
 const fileCache = {};          // file name -> File, so a second share is instant
 let shareItem = null, shareFile = null, loadId = 0;
+const isMobile = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const pcHelp = "On a computer: tap “Download PDF”, then in WhatsApp (or Gmail) attach the file with 📎.";
 const canShareFiles = f => !!(navigator.canShare && navigator.canShare({ files:[f] }));
 
 async function loadPdf(item, id) {
@@ -239,7 +241,8 @@ async function sharePdf() {
     closeSheet();
   } catch (err) {
     if (err.name === "AbortError") return;           // user cancelled the app menu
-    shStatus.textContent = "Tap “Share PDF file” to choose an app.";
+    if (err.name === "NotAllowedError") shStatus.textContent = "Tap “Share PDF file” to choose an app.";
+    else shStatus.textContent = "Sharing didn't work here (" + err.name + "). " + (isMobile ? "Use “Download PDF”, then send it." : pcHelp);
   }
 }
 
@@ -250,19 +253,21 @@ document.addEventListener("click", async e => {
   shareItem = all.find(c => c.file === b.dataset.file); shareFile = null;
   document.getElementById("sheetTitle").textContent = shareItem.title;
   shDl.href = shareItem.href; shStatus.textContent = "";
-  shGo.disabled = true; shBar.style.width = "0%"; shSub.textContent = "Preparing PDF file…";
+  shGo.disabled = true; shGo.style.display = ""; shBar.style.width = "0%"; shSub.textContent = "Preparing PDF file…";
   sheet.classList.add("open");
   try {
     const f = await loadPdf(shareItem, id);
     if (!f || id !== loadId) return;
     shareFile = f; shBar.style.width = "100%";
     if (!canShareFiles(f)) {
-      shSub.textContent = "This device can't share files directly. Download the PDF, then send it.";
+      shSub.textContent = "PDF ready. This browser can't share files directly.";
+      shGo.style.display = "none"; shStatus.textContent = pcHelp;
       return;
     }
     shSub.textContent = "PDF ready (" + (f.size / 1048576).toFixed(1) + " MB)";
     shGo.disabled = false;
-    sharePdf();   // opens the app menu straight away where the browser allows it
+    if (isMobile) sharePdf();                        // phone: open the app menu straight away
+    else shStatus.textContent = "“Share PDF file” opens the Windows share menu. " + pcHelp;
   } catch {
     if (id === loadId) shSub.textContent = "Could not load the PDF. Check internet and try again.";
   }
