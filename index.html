@@ -45,6 +45,17 @@
   .btn { flex:1; text-align:center; padding:9px 10px; border-radius:8px; text-decoration:none; font-weight:600; font-size:.9rem; }
   .view { background:var(--blue); color:#fff; }
   .dl { border:1px solid var(--blue); color:var(--blue); background:#fff; }
+  .share { border:0; background:#25d366; color:#fff; cursor:pointer; font-family:inherit; }
+  #sheet { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+  #sheet.open { display:flex; }
+  #sheet .panel { background:#fff; width:100%; max-width:480px; border-radius:16px 16px 0 0; padding:18px 16px 22px; }
+  #sheet h4 { margin:0 0 4px; font-size:1.05rem; }
+  #sheet .sub { color:var(--muted); font-size:.85rem; margin-bottom:12px; }
+  #sheet .opt { display:block; width:100%; text-align:left; padding:13px 14px; margin:6px 0; border-radius:10px; border:1px solid #dbe3ee;
+                background:#fff; font-size:1rem; font-family:inherit; color:var(--text); text-decoration:none; cursor:pointer; }
+  #sheet .opt:hover { background:#f3f7fd; }
+  #sheet .cancel { text-align:center; color:var(--muted); border:0; }
+  #sheet .status { font-size:.9rem; color:var(--blue); min-height:1.2em; margin-top:6px; text-align:center; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
   footer a { color:var(--blue); }
 </style>
@@ -52,7 +63,7 @@
 <body>
 <header>
   <h1>Advance Laminates – Product Catalogues</h1>
-  <p>Search a catalogue, then tap <b>View</b> or <b>Download</b></p>
+  <p>Search a catalogue, then tap <b>View</b>, <b>Download</b> or <b>Share</b></p>
 </header>
 <main>
   <div class="searchbox">
@@ -64,6 +75,18 @@
   <div class="chips" id="chips"></div>
   <div id="list"></div>
 </main>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="panel">
+    <h4 id="sheetTitle"></h4>
+    <div class="sub">Share this catalogue</div>
+    <a class="opt" id="shWa" target="_blank" rel="noopener">🟢 WhatsApp (send link)</a>
+    <button class="opt" id="shFile" type="button">📄 Send PDF file (WhatsApp, Email…)</button>
+    <button class="opt" id="shMore" type="button">📤 More apps</button>
+    <button class="opt" id="shCopy" type="button">🔗 Copy link</button>
+    <button class="opt cancel" id="shClose" type="button">Cancel</button>
+    <div class="status" id="shStatus"></div>
+  </div>
+</div>
 <footer>
   Catalogues by Advance Decorative Laminates · Official website: <a href="https://www.advancelam.com" rel="noopener">advancelam.com</a>
 </footer>
@@ -103,7 +126,8 @@ const all = catalogues.flatMap(g => g.items.map(c => ({ ...c, group:g.group,
 const esc = s => s.replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
 const buttons = c => `<div class="actions">
   <a class="btn view" href="${c.href}" target="_blank" rel="noopener">View</a>
-  <a class="btn dl" href="${c.href}" download>Download</a></div>`;
+  <a class="btn dl" href="${c.href}" download>Download</a>
+  <button class="btn share" type="button" data-file="${c.file}">Share</button></div>`;
 
 // Full list (below the search)
 const list = document.getElementById("list");
@@ -180,6 +204,51 @@ q.addEventListener("keydown", e => {
 });
 clearBtn.addEventListener("click", () => { q.value = ""; update(); q.focus(); });
 document.addEventListener("click", e => { if (!e.target.closest(".searchbox") && !e.target.closest(".chips")) box.style.display = "none"; });
+
+// Share
+const sheet = document.getElementById("sheet"), shStatus = document.getElementById("shStatus");
+const base = location.href.replace(/[#?].*$/, "").replace(/index\.html$/, "");
+let shareItem = null;
+const canShareFiles = !!(navigator.canShare && navigator.canShare({ files:[new File([""], "t.pdf", { type:"application/pdf" })] }));
+document.getElementById("shFile").style.display = canShareFiles ? "" : "none";
+document.getElementById("shMore").style.display = navigator.share ? "" : "none";
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".share");
+  if (!b) return;
+  shareItem = all.find(c => c.file === b.dataset.file);
+  const url = base + shareItem.href;
+  document.getElementById("sheetTitle").textContent = shareItem.title;
+  document.getElementById("shWa").href = "https://wa.me/?text=" + encodeURIComponent(shareItem.title + " catalogue: " + url);
+  shStatus.textContent = "";
+  sheet.classList.add("open");
+});
+const closeSheet = () => sheet.classList.remove("open");
+document.getElementById("shClose").onclick = closeSheet;
+sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+document.getElementById("shMore").onclick = async () => {
+  try { await navigator.share({ title:shareItem.title, text:shareItem.title + " catalogue", url:base + shareItem.href }); closeSheet(); }
+  catch (err) { if (err.name !== "AbortError") shStatus.textContent = "Could not open share options."; }
+};
+document.getElementById("shCopy").onclick = async () => {
+  const url = base + shareItem.href;
+  try { await navigator.clipboard.writeText(url); shStatus.textContent = "Link copied ✓"; }
+  catch { prompt("Copy this link:", url); }
+};
+document.getElementById("shFile").onclick = async () => {
+  shStatus.textContent = "Preparing PDF… please wait";
+  try {
+    const blob = await (await fetch(shareItem.href)).blob();
+    const file = new File([blob], shareItem.file, { type:"application/pdf" });
+    shStatus.textContent = "";
+    await navigator.share({ files:[file], title:shareItem.title });
+    closeSheet();
+  } catch (err) {
+    shStatus.textContent = err.name === "AbortError" ? "" : "Could not send the file. Try WhatsApp (send link).";
+  }
+};
 </script>
 </body>
 </html>
