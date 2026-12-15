@@ -1,0 +1,85 @@
+// "Find a design from a photo": compares the customer's photo with every design swatch
+// taken from the catalogues (match/designs.json) and lists the closest codes.
+(function () {
+  const $ = id => document.getElementById(id);
+  const section = $("photo"), status = $("photoStatus"), results = $("photoResults");
+  const canvas = $("photoCanvas"), ctx = canvas.getContext("2d"), zoom = $("photoZoom");
+  let designs = null, img = null, cx = 0.5, cy = 0.5, timer = null;
+  const SHOW = 8;
+
+  const catInfo = file => (typeof all !== "undefined" && all.find(c => c.file === file)) || { title:file, href:"catalogue/" + file };
+  const escH = s => String(s).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
+
+  async function loadDesigns() {
+    if (designs) return designs;
+    status.textContent = "Loading design library…";
+    designs = await (await fetch("match/designs.json")).json();
+    return designs;
+  }
+
+  $("photoBtn").onclick = () => {
+    section.hidden = false;
+    section.scrollIntoView({ behavior:"smooth", block:"start" });
+    loadDesigns().then(d => { if (!img) status.textContent = d.length + " designs ready to compare."; })
+                 .catch(() => status.textContent = "Could not load the design library. Check internet and refresh.");
+  };
+
+  $("photoFile").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const im = new Image();
+    im.onload = () => { img = im; cx = cy = 0.5; $("photoWork").hidden = false; draw(); schedule(); };
+    im.onerror = () => status.textContent = "This file could not be opened as a photo.";
+    im.src = URL.createObjectURL(f);
+  };
+
+  function cropBox() {
+    const W = img.naturalWidth, H = img.naturalHeight, s = Math.min(W, H) * zoom.value / 100;
+    let x = cx * W - s / 2, y = cy * H - s / 2;
+    x = Math.max(0, Math.min(W - s, x)); y = Math.max(0, Math.min(H - s, y));
+    return { x, y, s };
+  }
+
+  function draw() {
+    const W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 900 / Math.max(W, H));
+    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const b = cropBox();
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.rect(0, 0, canvas.width, canvas.height);
+    ctx.rect(b.x * k, b.y * k, b.s * k, b.s * k); ctx.fill("evenodd");
+    ctx.setLineDash([10, 6]); ctx.lineWidth = 3; ctx.strokeStyle = "#fff";
+    ctx.strokeRect(b.x * k, b.y * k, b.s * k, b.s * k);
+    $("zoomVal").textContent = zoom.value + "%";
+  }
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(match, 150); }
+  zoom.oninput = () => { if (img) { draw(); schedule(); } };
+  canvas.addEventListener("pointerdown", e => {
+    const r = canvas.getBoundingClientRect();
+    cx = (e.clientX - r.left) / r.width; cy = (e.clientY - r.top) / r.height; draw(); schedule();
+  });
+
+  async function match() {
+    const list = await loadDesigns().catch(() => null);
+    if (!list) { status.textContent = "Could not load the design library."; return; }
+    const N = SwatchFeatures.N, c = document.createElement("canvas"); c.width = c.height = N;
+    const cc = c.getContext("2d", { willReadFrequently:true }), b = cropBox();
+    cc.drawImage(img, b.x, b.y, b.s, b.s, 0, 0, N, N);
+    const q = SwatchFeatures.compute(cc.getImageData(0, 0, N, N).data);
+    const ranked = list.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
+    const seen = new Set(), top = [];
+    for (const r of ranked) {                     // one card per code
+      if (seen.has(r.d.code)) continue;
+      seen.add(r.d.code); top.push(r); if (top.length === SHOW) break;
+    }
+    status.textContent = "Closest designs (best match first). Colours in photos change with light, so check the sample before ordering.";
+    results.innerHTML = top.map((r, i) => {
+      const cat = catInfo(r.d.cat + ".pdf");
+      return `<div class="card match"><img src="match/thumbs/${r.d.img}" alt="" loading="lazy">
+        <div><span class="rank">#${i + 1}</span><span class="code">${escH(r.d.code)}</span></div>
+        <div>${escH(r.d.name || "")}</div>
+        <div class="meta">${escH(cat.title)} · page ${r.d.page}</div>
+        <div class="actions"><a class="btn view" href="${cat.href}#page=${r.d.page}" target="_blank" rel="noopener">View in catalogue</a></div></div>`;
+    }).join("");
+  }
+})();

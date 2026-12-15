@@ -60,6 +60,18 @@
   #sheet .go { background:#25d366; color:#fff; border:0; text-align:center; font-weight:700; }
   #sheet .go:disabled { background:#b9e9cb; cursor:default; }
   #sheet .status { font-size:.9rem; color:var(--blue); min-height:1.2em; margin-top:6px; text-align:center; }
+  .photo-cta { text-align:center; margin:6px 0 4px; }
+  #photoBtn { background:var(--gold); color:#1f2a37; border:0; border-radius:24px; padding:11px 20px; font-weight:700; font-size:1rem; cursor:pointer; }
+  #photo { background:#fff; border-radius:14px; padding:6px 16px 18px; margin-top:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  #photo .hint { color:var(--muted); font-size:.88rem; margin:6px 0; }
+  .pick { display:inline-block; background:var(--blue); color:#fff; padding:10px 16px; border-radius:10px; font-weight:600; cursor:pointer; margin:6px 0; }
+  .cropwrap { max-width:420px; margin:10px 0; }
+  #photoCanvas { width:100%; border-radius:8px; touch-action:none; cursor:crosshair; }
+  .zoom { font-size:.9rem; display:flex; gap:8px; align-items:center; }
+  .zoom input { flex:1; max-width:260px; }
+  .match img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; background:#eee; }
+  .match .code { font-size:1.15rem; font-weight:800; color:var(--blue); }
+  .match .rank { float:right; font-size:.8rem; color:#fff; background:var(--gold); border-radius:10px; padding:2px 8px; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
   footer a { color:var(--blue); }
 </style>
@@ -77,6 +89,19 @@
     <div id="suggest" role="listbox"></div>
   </div>
   <div class="chips" id="chips"></div>
+  <div class="photo-cta" hidden><button id="photoBtn" type="button">📷 Find a design from a photo</button></div>
+  <section id="photo" hidden>
+    <h2>Find a design from a photo</h2>
+    <p class="hint">Upload or take a clear photo of the laminate. Fill the frame with the design, avoid shadows and glare.</p>
+    <label class="pick">📁 Choose / take photo<input id="photoFile" type="file" accept="image/*" hidden></label>
+    <div id="photoWork" hidden>
+      <div class="cropwrap"><canvas id="photoCanvas"></canvas></div>
+      <label class="zoom">Match area <input id="photoZoom" type="range" min="20" max="100" value="60"> <span id="zoomVal">60%</span></label>
+      <div class="hint">The dashed square is the part that is compared. Tap the photo to move it.</div>
+    </div>
+    <div id="photoStatus" class="hint"></div>
+    <div id="photoResults" class="grid"></div>
+  </section>
   <div id="list"></div>
 </main>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -278,5 +303,7 @@ document.getElementById("shClose").onclick = closeSheet;
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 </script>
+<script src="match/features.js"></script>
+<script src="match/photo.js"></script>
 </body>
 </html>
