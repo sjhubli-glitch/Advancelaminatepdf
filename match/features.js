@@ -25,13 +25,14 @@
     const std = (arr, m) => Math.sqrt(arr.reduce((s, v) => s + (v - m) * (v - m), 0) / arr.length);
     const mL = mean(L), mA = mean(A), mB = mean(B);
 
-    // Colour histogram: 4 lightness x 4 x 4 chroma bins = 64, soft-normalised
+    // Pattern histogram, independent of overall brightness/colour cast:
+    // 4 bins of lightness relative to the image's own mean/contrast x 4 x 4 bins of
+    // colour relative to the image's mean colour = 64
+    const sL = std(L, mL) + 3, sA = std(A, mA) + 2, sB = std(B, mB) + 2;
+    const bin = v => Math.min(3, Math.max(0, Math.floor(v + 2)));      // z-score -> 0..3
     const hist = new Float32Array(64);
     for (let i = 0; i < N * N; i++) {
-      const li = Math.min(3, Math.max(0, Math.floor(L[i] / 25)));
-      const ai = Math.min(3, Math.max(0, Math.floor((A[i] + 30) / 15)));
-      const bi = Math.min(3, Math.max(0, Math.floor((B[i] + 20) / 20)));
-      hist[li * 16 + ai * 4 + bi] += 1 / (N * N);
+      hist[bin((L[i] - mL) / sL) * 16 + bin((A[i] - mA) / sA) * 4 + bin((B[i] - mB) / sB)] += 1 / (N * N);
     }
 
     // Texture: gradient strength + 8-bin orientation histogram on lightness
@@ -45,7 +46,7 @@
     }
     const os = ori.reduce((s, v) => s + v, 0) || 1;
     for (let k = 0; k < 8; k++) ori[k] /= os;
-    edge /= (N - 2) * (N - 2);
+    edge /= (N - 2) * (N - 2) * (std(L, mL) + 3);     // contrast-independent sharpness
 
     // Lightness detail at a coarser scale (pattern contrast)
     return {
@@ -56,15 +57,18 @@
   }
 
   // Lower = more similar
+  // Lighting in a photo shifts brightness a lot and colour a little, so lightness counts
+  // least, colour hue more, and the pattern (grain, veins, texture) most.
+  const W = { L:0.25, AB:0.5, colour:0.05, hist:6, sd:0.08, edge:0, ori:3 };
   function distance(p, q) {
-    const dL = (p.lab[0] - q.lab[0]) * 0.6;            // lighting changes lightness most
+    const dL = (p.lab[0] - q.lab[0]) * W.L;
     const dA = p.lab[1] - q.lab[1], dB = p.lab[2] - q.lab[2];
-    const colour = Math.sqrt(dL * dL + dA * dA + dB * dB);   // ~ Delta E
+    const colour = Math.sqrt(dL * dL + W.AB * (dA * dA + dB * dB));
     let h = 0; for (let k = 0; k < 64; k++) h += Math.sqrt(p.hist[k] * q.hist[k]);
-    const histD = 1 - h;                                       // Hellinger-ish, 0..1
     let o = 0; for (let k = 0; k < 8; k++) o += Math.abs(p.ori[k] - q.ori[k]);
-    const pattern = Math.abs(p.sd[0] - q.sd[0]) / 10 + Math.abs(Math.log((p.edge + 0.5) / (q.edge + 0.5))) + o;
-    return colour / 10 + histD * 3 + pattern * 1.2;
+    const sdR = Math.abs(Math.log((p.sd[0] + 2) / (q.sd[0] + 2)));
+    const edgeR = Math.abs(Math.log((p.edge + 0.01) / (q.edge + 0.01)));
+    return colour * W.colour + (1 - h) * W.hist + sdR * W.sd * 10 + edgeR * W.edge + o * W.ori;
   }
 
   // Draws an image/canvas source into an N x N canvas (centre square crop) and returns features
@@ -78,5 +82,5 @@
     return compute(ctx.getImageData(0, 0, N, N).data);
   }
 
-  root.SwatchFeatures = { N, compute, distance, fromSource };
+  root.SwatchFeatures = { N, compute, distance, fromSource, W };
 })(typeof window !== "undefined" ? window : globalThis);

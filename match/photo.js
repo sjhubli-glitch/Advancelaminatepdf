@@ -67,16 +67,24 @@
     cc.drawImage(img, b.x, b.y, b.s, b.s, 0, 0, N, N);
     const q = SwatchFeatures.compute(cc.getImageData(0, 0, N, N).data);
     const ranked = list.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
+    // One card per design number; the letters after it (SH, SF, MG…) are finishes
+    const key = code => code.replace(/\s+[A-Z]{1,3}$/, "");
+    const finishes = {};
+    for (const d of list) {
+      const k = key(d.code), m = d.code.match(/\s+([A-Z]{1,3})$/);
+      (finishes[k] = finishes[k] || new Set()); if (m) finishes[k].add(m[1]);
+    }
     const seen = new Set(), top = [];
-    for (const r of ranked) {                     // one card per code
-      if (seen.has(r.d.code)) continue;
-      seen.add(r.d.code); top.push(r); if (top.length === SHOW) break;
+    for (const r of ranked) {
+      const k = key(r.d.code); if (seen.has(k)) continue;
+      seen.add(k); r.key = k; top.push(r); if (top.length === SHOW) break;
     }
     status.textContent = "Closest designs (best match first). Colours in photos change with light, so check the sample before ordering.";
     results.innerHTML = top.map((r, i) => {
       const cat = catInfo(r.d.cat + ".pdf");
       return `<div class="card match"><img src="match/thumbs/${r.d.img}" alt="" loading="lazy">
-        <div><span class="rank">#${i + 1}</span><span class="code">${escH(r.d.code)}</span></div>
+        <div><span class="rank">#${i + 1}</span><span class="code">${escH(r.key)}</span></div>
+        ${finishes[r.key].size ? `<div class="meta">Finish: ${escH([...finishes[r.key]].join(", "))}</div>` : ""}
         <div>${escH(r.d.name || "")}</div>
         <div class="meta">${escH(cat.title)} · page ${r.d.page}</div>
         <div class="actions"><a class="btn view" href="${cat.href}#page=${r.d.page}" target="_blank" rel="noopener">View in catalogue</a></div></div>`;
