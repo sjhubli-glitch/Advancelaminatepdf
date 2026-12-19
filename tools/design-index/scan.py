@@ -35,7 +35,9 @@ def page(path):
         res.append(dict(page=path, rect=[x,y,w,h], label=' '.join(lab.split())[:80], code=(m.group(0) if m else None)))
     return res
 if __name__ == '__main__':
-    files = sorted(glob.glob(os.path.join(D,'pages','*.png')))
+    cats = os.environ.get('CATS','').split()
+    files = sorted(f for f in glob.glob(os.path.join(D,'pages','*.png')) if not cats or os.path.basename(f).rsplit('-',1)[0] in cats)
+    print('pages', len(files), flush=True)
     out=[]
     with Pool(4) as p:
         for i,rs in enumerate(p.imap(page, files)):
