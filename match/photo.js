@@ -5,14 +5,14 @@
   const section = $("photo"), status = $("photoStatus"), results = $("photoResults");
   const canvas = $("photoCanvas"), ctx = canvas.getContext("2d"), zoom = $("photoZoom");
   let designs = null, img = null, cx = 0.5, cy = 0.5, timer = null;
-  const SHOW = 8;
+  const SHOW = 8, COLOUR_POOL = 40;
 
   const catInfo = file => (typeof all !== "undefined" && all.find(c => c.file === file)) || { title:file, href:"catalogue/" + file };
   const escH = s => String(s).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
 
   let designsP = null;
   function loadDesigns() {
-    if (!designsP) designsP = fetch("match/designs.json?v=8").then(r => r.json()).then(d => (designs = d))
+    if (!designsP) designsP = fetch("match/designs.json?v=9").then(r => r.json()).then(d => (designs = d))
                                     .catch(e => { designsP = null; throw e; });
     return designsP;
   }
@@ -79,7 +79,10 @@
     const q = SwatchFeatures.compute(cc.getImageData(0, 0, N, N).data);
     const pool = scoped(list).filter(d => d.f);
     if (!pool.length) { results.innerHTML = ""; status.textContent = "No designs from " + scopeName() + " are in the photo library yet."; return; }
-    const ranked = pool.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
+    // Colour first: keep the designs whose colour is closest to the photo, then rank them by colour and pattern together
+    const cdist = f => { const dL = (q.lab[0] - f.lab[0]) * 0.5, dA = q.lab[1] - f.lab[1], dB = q.lab[2] - f.lab[2]; return dL * dL + dA * dA + dB * dB; };
+    const near = pool.map(d => ({ d, c:cdist(d.f) })).sort((a, b) => a.c - b.c).slice(0, COLOUR_POOL).map(x => x.d);
+    const ranked = near.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
     // One card per design number; the letters after it (SH, SF, MG…) are finishes
     const key = code => code.replace(/\s+[A-Z]{1,3}$/, "");
     const finishes = {};
@@ -92,7 +95,8 @@
       const k = key(r.d.code); if (seen.has(k)) continue;
       seen.add(k); r.key = k; top.push(r); if (top.length === SHOW) break;
     }
-    status.textContent = "Closest designs in " + scopeName() + " (" + pool.length + " compared), best match first. Match % shows how similar the colour and pattern look; light changes photos, so confirm on the catalogue page before ordering.";
+    const weak = top.length && matchPct(top[0].dist) < 50;
+    status.textContent = (weak ? "No design in " + scopeName() + " looks the same as this photo. These are the nearest in colour and pattern. " : "") + "Closest designs in " + scopeName() + " (" + pool.length + " compared), best match first. Match % shows how similar the colour and pattern look; light changes photos, so confirm on the catalogue page before ordering.";
     results.innerHTML = top.map((r, i) => {
       const cat = catInfo(r.d.cat + ".pdf");
       return `<div class="card match"><img src="match/thumbs/${r.d.img}" alt="" loading="lazy">
