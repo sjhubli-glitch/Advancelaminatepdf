@@ -82,6 +82,7 @@
   .pct.hi { background:#1e9e55; } .pct.mid { background:#d99a1e; } .pct.lo { background:#8a96a8; }
   .dsec { padding:8px 14px 4px; font-size:.8rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:.5px; background:#f6f9fd; }
   .dsug { display:flex; gap:12px; align-items:center; padding:10px 14px; border-bottom:1px solid #edf1f6; }
+  .dsug .nopic { width:84px; height:84px; border-radius:8px; flex:0 0 auto; background:#eee; color:#888; font-size:12px; display:flex; align-items:center; justify-content:center; text-align:center; }
   .dsug img { width:84px; height:84px; object-fit:cover; border-radius:8px; flex:0 0 auto; background:#eee; }
   .dsug .dc { font-weight:800; color:var(--blue); font-size:1.05rem; }
   .dsug .dn { font-weight:600; }
@@ -276,10 +277,15 @@ function searchDesigns(term, list) {
 }
 function designHtml(g) {
   const cat = all.find(c => c.file === g.d.cat + ".pdf") || { title:g.d.cat, href:"catalogue/" + g.d.cat + ".pdf" };
-  return `<div class="dsug"><img src="match/thumbs/${g.d.img}" alt="" loading="lazy"><div>
+  const pic = g.d.img ? `<img src="match/thumbs/${g.d.img}" alt="" loading="lazy">` : `<div class="nopic">No photo</div>`;
+  const where = g.d.page ? `${esc(cat.title)} · page ${g.d.page}` : `${esc(cat.title)} · from advancelam.com`;
+  const links = g.d.page
+    ? `<a class="btn view" href="${cat.href}#page=${g.d.page}" target="_blank" rel="noopener">View in catalogue</a>`
+    : `<a class="btn view" href="${esc(g.d.url)}" target="_blank" rel="noopener">View on website</a> <a class="btn dl" href="${cat.href}" target="_blank" rel="noopener">Catalogue</a>`;
+  return `<div class="dsug">${pic}<div>
     <div class="dc">${esc(g.k)}</div>${g.d.name ? `<div class="dn">${esc(g.d.name)}</div>` : ""}
-    <div class="m">${g.fin.size ? "Finish: " + esc([...g.fin].join(", ")) + " · " : ""}${esc(cat.title)} · page ${g.d.page}</div>
-    <a class="btn view" href="${cat.href}#page=${g.d.page}" target="_blank" rel="noopener">View in catalogue</a></div></div>`;
+    <div class="m">${g.fin.size ? "Finish: " + esc([...g.fin].join(", ")) + " · " : ""}${where}</div>
+    ${links}</div></div>`;
 }
 
 function render() {
@@ -386,7 +392,7 @@ document.getElementById("shClose").onclick = closeSheet;
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 </script>
-<script src="match/features.js?v=4"></script>
-<script src="match/photo.js?v=4"></script>
+<script src="match/features.js?v=5"></script>
+<script src="match/photo.js?v=5"></script>
 </body>
 </html>

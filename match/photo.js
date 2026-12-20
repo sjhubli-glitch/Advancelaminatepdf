@@ -12,7 +12,7 @@
 
   let designsP = null;
   function loadDesigns() {
-    if (!designsP) designsP = fetch("match/designs.json?v=4").then(r => r.json()).then(d => (designs = d))
+    if (!designsP) designsP = fetch("match/designs.json?v=5").then(r => r.json()).then(d => (designs = d))
                                     .catch(e => { designsP = null; throw e; });
     return designsP;
   }
@@ -30,7 +30,7 @@
   $("photoBtn").onclick = () => {
     section.hidden = false;
     section.scrollIntoView({ behavior:"smooth", block:"start" });
-    loadDesigns().then(d => { if (!img) status.textContent = scoped(d).length + " designs ready to compare in " + scopeName() + "."; })
+    loadDesigns().then(d => { if (!img) status.textContent = scoped(d).filter(x => x.f).length + " designs ready to compare in " + scopeName() + "."; })
                  .catch(() => status.textContent = "Could not load the design library. Check internet and refresh.");
   };
 
@@ -77,7 +77,7 @@
     const cc = c.getContext("2d", { willReadFrequently:true }), b = cropBox();
     cc.drawImage(img, b.x, b.y, b.s, b.s, 0, 0, N, N);
     const q = SwatchFeatures.compute(cc.getImageData(0, 0, N, N).data);
-    const pool = scoped(list);
+    const pool = scoped(list).filter(d => d.f);
     if (!pool.length) { results.innerHTML = ""; status.textContent = "No designs from " + scopeName() + " are in the photo library yet."; return; }
     const ranked = pool.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
     // One card per design number; the letters after it (SH, SF, MG…) are finishes
@@ -99,8 +99,10 @@
         <div><span class="pct ${(p => p >= 75 ? "hi" : p >= 55 ? "mid" : "lo")(matchPct(r.dist))}">${matchPct(r.dist)}% match</span><span class="code">${escH(r.key)}</span></div>
         ${finishes[r.key].size ? `<div class="meta">Finish: ${escH([...finishes[r.key]].join(", "))}</div>` : ""}
         <div>${escH(r.d.name || "")}</div>
-        <div class="meta">${escH(cat.title)} · page ${r.d.page}</div>
-        <div class="actions"><a class="btn view" href="${cat.href}#page=${r.d.page}" target="_blank" rel="noopener">View in catalogue</a></div></div>`;
+        <div class="meta">${escH(cat.title)} · ${r.d.page ? "page " + r.d.page : "from advancelam.com"}</div>
+        <div class="actions">${r.d.page
+          ? `<a class="btn view" href="${cat.href}#page=${r.d.page}" target="_blank" rel="noopener">View in catalogue</a>`
+          : `<a class="btn view" href="${escH(r.d.url)}" target="_blank" rel="noopener">View on website</a><a class="btn dl" href="${cat.href}" target="_blank" rel="noopener">Catalogue</a>`}</div></div>`;
     }).join("");
   }
 })();
