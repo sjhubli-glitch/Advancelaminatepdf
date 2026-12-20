@@ -71,7 +71,19 @@
   .zoom input { flex:1; max-width:260px; }
   .match img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; background:#eee; }
   .match .code { font-size:1.15rem; font-weight:800; color:var(--blue); }
-  .match .rank { float:right; font-size:.8rem; color:#fff; background:var(--gold); border-radius:10px; padding:2px 8px; }
+  #photoResults { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  #photoResults .card { padding:10px; }
+  #photoResults .code { font-size:1.05rem; }
+  #photoResults .btn { font-size:.8rem; padding:8px 6px; }
+  .pct { float:right; font-size:.85rem; font-weight:700; color:#fff; border-radius:10px; padding:3px 9px; }
+  .pct.hi { background:#1e9e55; } .pct.mid { background:#d99a1e; } .pct.lo { background:#8a96a8; }
+  .dsec { padding:8px 14px 4px; font-size:.8rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:.5px; background:#f6f9fd; }
+  .dsug { display:flex; gap:12px; align-items:center; padding:10px 14px; border-bottom:1px solid #edf1f6; }
+  .dsug img { width:84px; height:84px; object-fit:cover; border-radius:8px; flex:0 0 auto; background:#eee; }
+  .dsug .dc { font-weight:800; color:var(--blue); font-size:1.05rem; }
+  .dsug .dn { font-weight:600; }
+  .dsug .m { margin:2px 0 6px; }
+  .dsug .btn { display:inline-block; flex:none; padding:6px 12px; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
   footer a { color:var(--blue); }
 </style>
@@ -79,12 +91,12 @@
 <body>
 <header>
   <h1>Advance Laminates – Product Catalogues</h1>
-  <p>Search a catalogue, then tap <b>View</b>, <b>Download</b> or <b>Share</b></p>
+  <p>Search a catalogue or a design code, or find a design from a photo</p>
 </header>
 <main>
   <div class="searchbox">
     <span class="icon">🔍</span>
-    <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search… e.g. Nexa, Flutes, Ceiling" aria-label="Search catalogues">
+    <input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search catalogue or design code… e.g. Nexa, 9172" aria-label="Search catalogues">
     <button id="clear" aria-label="Clear search">×</button>
     <div id="suggest" role="listbox"></div>
   </div>
@@ -208,16 +220,56 @@ function highlight(title, term) {
   return out;
 }
 
+// Design search: a code (9172, AR-3015, 9172 SH) or a design name (walnut, marble)
+const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+const designKey = code => code.replace(/\s+[A-Z]{1,3}$/, "");
+let designHits = [], designTerm = "";
+function searchDesigns(term, list) {
+  const t = norm(term), words = term.toLowerCase().split(/\s+/).filter(w => w.length >= 3);
+  if (t.length < 3) return [];
+  const isCode = /\d/.test(term), groups = new Map();
+  for (const d of list) {
+    const c = norm(d.code), k = designKey(d.code);
+    const hit = isCode ? (c.startsWith(t) || norm(k).endsWith(t) || (t.length >= 4 && c.includes(t)))
+                       : words.length && words.every(w => d.name.toLowerCase().includes(w));
+    if (!hit) continue;
+    const g = groups.get(k) || { k, d, fin:new Set(), exact:false };
+    const m = d.code.match(/\s+([A-Z]{1,3})$/); if (m) g.fin.add(m[1]);
+    if (norm(k) === t || c === t) g.exact = true;
+    groups.set(k, g);
+  }
+  const out = [...groups.values()].sort((a, b) => b.exact - a.exact || a.k.localeCompare(b.k)).slice(0, 12);
+  // "9172 SH": if that finish isn't listed, show the design number 9172 with its finishes
+  const core = term.trim().replace(/[\s-]*[A-Za-z]{1,3}$/, "");
+  if (!out.length && isCode && core !== term.trim() && /\d{3}/.test(core)) return searchDesigns(core, list);
+  return out;
+}
+function designHtml(g) {
+  const cat = all.find(c => c.file === g.d.cat + ".pdf") || { title:g.d.cat, href:"catalogue/" + g.d.cat + ".pdf" };
+  return `<div class="dsug"><img src="match/thumbs/${g.d.img}" alt="" loading="lazy"><div>
+    <div class="dc">${esc(g.k)}</div>${g.d.name ? `<div class="dn">${esc(g.d.name)}</div>` : ""}
+    <div class="m">${g.fin.size ? "Finish: " + esc([...g.fin].join(", ")) + " · " : ""}${esc(cat.title)} · page ${g.d.page}</div>
+    <a class="btn view" href="${cat.href}#page=${g.d.page}" target="_blank" rel="noopener">View in catalogue</a></div></div>`;
+}
+
 function render() {
   const term = q.value;
   clearBtn.style.display = term ? "block" : "none";
   if (!term.trim()) { box.style.display = "none"; return; }
-  box.innerHTML = results.length
-    ? results.map((c, i) => `<div class="sug${i === active ? " active" : ""}" role="option">
+  const cats = results.map((c, i) => `<div class="sug${i === active ? " active" : ""}" role="option">
         <div class="t">${highlight(c.title, term)}</div>
-        <div class="m">${esc(c.note)}</div>${buttons(c)}</div>`).join("")
-    : `<div class="noresult">No catalogue found for “${esc(term)}”. Try Nexa, Flutes, Ceiling…</div>`;
+        <div class="m">${esc(c.note)}</div>${buttons(c)}</div>`).join("");
+  const des = designTerm === term && designHits.length
+    ? `<div class="dsec">Designs (${designHits.length}${designHits.length === 12 ? "+" : ""})</div>` + designHits.map(designHtml).join("") : "";
+  box.innerHTML = cats || des ? cats + des
+    : `<div class="noresult">Nothing found for “${esc(term)}”. Try a catalogue (Nexa, Flutes…) or a design code (e.g. 9172).</div>`;
   box.style.display = "block";
+  if (designTerm !== term && norm(term).length >= 3 && window.loadDesignLib) {
+    window.loadDesignLib().then(list => {
+      if (q.value !== term) return;
+      designHits = searchDesigns(term, list); designTerm = term; render();
+    }).catch(() => {});
+  }
 }
 
 function update() { results = search(q.value); active = results.length ? 0 : -1; render(); }

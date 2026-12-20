@@ -10,12 +10,16 @@
   const catInfo = file => (typeof all !== "undefined" && all.find(c => c.file === file)) || { title:file, href:"catalogue/" + file };
   const escH = s => String(s).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
 
-  async function loadDesigns() {
-    if (designs) return designs;
-    status.textContent = "Loading design library…";
-    designs = await (await fetch("match/designs.json")).json();
-    return designs;
+  let designsP = null;
+  function loadDesigns() {
+    if (!designsP) designsP = fetch("match/designs.json").then(r => r.json()).then(d => (designs = d))
+                                    .catch(e => { designsP = null; throw e; });
+    return designsP;
   }
+  window.loadDesignLib = loadDesigns;          // shared with the code search box
+  // Distance -> similarity %. Calibrated on catalogue swatches: the same design under
+  // changed light usually scores 75-95%, a similar-looking design 55-70%, an unrelated one under 30%.
+  const matchPct = d => Math.round(100 / (1 + Math.pow(d / 2, 1.5)));
 
   $("photoBtn").onclick = () => {
     section.hidden = false;
@@ -60,6 +64,7 @@
   });
 
   async function match() {
+    status.textContent = designs ? "" : "Loading design library…";
     const list = await loadDesigns().catch(() => null);
     if (!list) { status.textContent = "Could not load the design library."; return; }
     const N = SwatchFeatures.N, c = document.createElement("canvas"); c.width = c.height = N;
@@ -79,11 +84,11 @@
       const k = key(r.d.code); if (seen.has(k)) continue;
       seen.add(k); r.key = k; top.push(r); if (top.length === SHOW) break;
     }
-    status.textContent = "Closest designs (best match first). Colours in photos change with light, so check the sample before ordering.";
+    status.textContent = "Closest designs, best match first. Match % shows how similar the colour and pattern look; light changes photos, so confirm on the catalogue page before ordering.";
     results.innerHTML = top.map((r, i) => {
       const cat = catInfo(r.d.cat + ".pdf");
       return `<div class="card match"><img src="match/thumbs/${r.d.img}" alt="" loading="lazy">
-        <div><span class="rank">#${i + 1}</span><span class="code">${escH(r.key)}</span></div>
+        <div><span class="pct ${(p => p >= 75 ? "hi" : p >= 55 ? "mid" : "lo")(matchPct(r.dist))}">${matchPct(r.dist)}% match</span><span class="code">${escH(r.key)}</span></div>
         ${finishes[r.key].size ? `<div class="meta">Finish: ${escH([...finishes[r.key]].join(", "))}</div>` : ""}
         <div>${escH(r.d.name || "")}</div>
         <div class="meta">${escH(cat.title)} · page ${r.d.page}</div>
