@@ -12,7 +12,7 @@
 
   let designsP = null;
   function loadDesigns() {
-    if (!designsP) designsP = fetch("match/designs.json?v=6").then(r => r.json()).then(d => (designs = d))
+    if (!designsP) designsP = fetch("match/designs.json?v=7").then(r => r.json()).then(d => (designs = d))
                                     .catch(e => { designsP = null; throw e; });
     return designsP;
   }

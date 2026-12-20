@@ -142,7 +142,7 @@
 </div>
 <footer>
   Catalogues by Advance Decorative Laminates · Official website: <a href="https://www.advancelam.com" rel="noopener">advancelam.com</a>
-  <div style="margin-top:6px;font-size:.75rem">Version 6 · 20 Dec 2026 · 2,615 designs</div>
+  <div style="margin-top:6px;font-size:.75rem">Version 7 · 20 Dec 2026 · 2,615 designs</div>
 </footer>
 <script>
 const catalogues = [
@@ -264,6 +264,9 @@ scopeSel.addEventListener("change", () => {
   designTerm = ""; if (q.value.trim()) update();
   document.dispatchEvent(new Event("scopechange"));
 });
+// Design suggestions start after 1 character inside a catalogue, 2 in all catalogues
+const minDesignLen = () => scopeSel.value ? 1 : 2;
+const MAXD = 30;
 const GENERIC = new Set("the laminate laminates collection series panel panels designs flawless".split(" "));
 function searchDesigns(term, list) {
   // "USA 4101", "omega walnut": catalogue words narrow the search to that catalogue
@@ -276,11 +279,11 @@ function searchDesigns(term, list) {
     if (files.size) return searchDesigns(rest.join(" "), list.filter(d => files.has(d.cat)));
   }
   const t = norm(term), words = term.toLowerCase().split(/\s+/).filter(w => w.length >= 3);
-  if (t.length < 3) return [];
+  if (t.length < minDesignLen()) return [];
   const isCode = /\d/.test(term), groups = new Map();
   for (const d of list) {
     const c = norm(d.code), k = designKey(d.code);
-    const hit = isCode ? (c.startsWith(t) || norm(k).endsWith(t) || (t.length >= 4 && c.includes(t)))
+    const hit = isCode ? (c.startsWith(t) || (t.length >= 3 && norm(k).endsWith(t)) || (t.length >= 4 && c.includes(t)))
                        : words.length && words.every(w => d.name.toLowerCase().includes(w));
     if (!hit) continue;
     const g = groups.get(k) || { k, d, fin:new Set(), exact:false };
@@ -288,7 +291,7 @@ function searchDesigns(term, list) {
     if (norm(k) === t || c === t) g.exact = true;
     groups.set(k, g);
   }
-  const out = [...groups.values()].sort((a, b) => b.exact - a.exact || a.k.localeCompare(b.k)).slice(0, 12);
+  const out = [...groups.values()].sort((a, b) => b.exact - a.exact || a.k.localeCompare(b.k, undefined, { numeric:true })).slice(0, MAXD);
   // "9172 SH": if that finish isn't listed, show the design number 9172 with its finishes
   const core = term.trim().replace(/[\s-]*[A-Za-z]{1,3}$/, "");
   if (!out.length && isCode && core !== term.trim() && /\d{3}/.test(core)) return searchDesigns(core, list);
@@ -315,12 +318,12 @@ function render() {
         <div class="t">${highlight(c.title, term)}</div>
         <div class="m">${esc(c.note)}</div>${buttons(c)}</div>`).join("");
   const des = designTerm === scopeSel.value + "|" + term && designHits.length
-    ? `<div class="dsec">Designs in ${esc(scopeTitle())} (${designHits.length}${designHits.length === 12 ? "+" : ""})</div>` + designHits.map(designHtml).join("") : "";
+    ? `<div class="dsec">Designs in ${esc(scopeTitle())} (${designHits.length}${designHits.length === MAXD ? "+" : ""})</div>` + designHits.map(designHtml).join("") : "";
   box.innerHTML = cats || des ? cats + des
     : `<div class="noresult">Nothing found for “${esc(term)}” in ${esc(scopeTitle())}.${scopeSel.value ? " Try “All catalogues”." : " Try a catalogue (Nexa, Flutes…) or a design code (e.g. 9172)."}</div>`;
   box.style.display = "block";
   const key = scopeSel.value + "|" + term;
-  if (designTerm !== key && norm(term).length >= 3 && window.loadDesignLib) {
+  if (designTerm !== key && norm(term).length >= minDesignLen() && window.loadDesignLib) {
     window.loadDesignLib().then(list => {
       if (q.value !== term || scopeSel.value + "|" + term !== key) return;
       designHits = searchDesigns(term, inScope(list)); designTerm = key; render();
@@ -412,7 +415,7 @@ document.getElementById("shClose").onclick = closeSheet;
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 </script>
-<script src="match/features.js?v=6"></script>
-<script src="match/photo.js?v=6"></script>
+<script src="match/features.js?v=7"></script>
+<script src="match/photo.js?v=7"></script>
 </body>
 </html>
