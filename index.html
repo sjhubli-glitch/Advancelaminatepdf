@@ -83,6 +83,10 @@
   #photoResults .card { padding:10px; }
   #photoResults .code { font-size:1.05rem; }
   #photoResults .btn { font-size:.8rem; padding:8px 6px; }
+  #photoResults .tier { grid-column:1/-1; margin:10px 0 0; font-size:1rem; color:var(--blue); }
+  #photoResults .tier.t4 { color:#a33; }
+  .badges { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0 2px; }
+  .badges .pct { float:none; font-size:.75rem; padding:2px 7px; }
   .pct { float:right; font-size:.85rem; font-weight:700; color:#fff; border-radius:10px; padding:3px 9px; }
   .pct.hi { background:#1e9e55; } .pct.mid { background:#d99a1e; } .pct.lo { background:#8a96a8; }
   .dsec { padding:8px 14px 4px; font-size:.8rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:.5px; background:#f6f9fd; }
@@ -142,7 +146,7 @@
 </div>
 <footer>
   Catalogues by Advance Decorative Laminates · Official website: <a href="https://www.advancelam.com" rel="noopener">advancelam.com</a>
-  <div style="margin-top:6px;font-size:.75rem">Version 9 · 20 Dec 2026 · 2,615 designs</div>
+  <div style="margin-top:6px;font-size:.75rem">Version 10 · 20 Dec 2026 · 2,615 designs</div>
 </footer>
 <script>
 const catalogues = [
@@ -415,7 +419,7 @@ document.getElementById("shClose").onclick = closeSheet;
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 </script>
-<script src="match/features.js?v=9"></script>
-<script src="match/photo.js?v=9"></script>
+<script src="match/features.js?v=10"></script>
+<script src="match/photo.js?v=10"></script>
 </body>
 </html>
