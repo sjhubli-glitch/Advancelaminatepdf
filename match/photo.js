@@ -12,7 +12,7 @@
 
   let designsP = null;
   function loadDesigns() {
-    if (!designsP) designsP = fetch("match/designs.json?v=5").then(r => r.json()).then(d => (designs = d))
+    if (!designsP) designsP = fetch("match/designs.json?v=6").then(r => r.json()).then(d => (designs = d))
                                     .catch(e => { designsP = null; throw e; });
     return designsP;
   }
@@ -21,7 +21,7 @@
   const scopeName = () => window.scopeTitle ? window.scopeTitle() : "all catalogues";
   document.addEventListener("scopechange", () => {
     if (img) schedule();
-    else if (designs && !section.hidden) status.textContent = scoped(designs).length + " designs ready to compare in " + scopeName() + ".";
+    else if (designs && !section.hidden) status.textContent = scoped(designs).filter(x => x.f).length + " designs ready to compare in " + scopeName() + ".";
   });          // shared with the code search box
   // Distance -> similarity %. Calibrated on catalogue swatches: the same design under
   // changed light usually scores 75-95%, a similar-looking design 55-70%, an unrelated one under 30%.

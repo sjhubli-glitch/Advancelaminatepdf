@@ -33,6 +33,11 @@
   .sug .actions { display:flex; gap:8px; }
   .noresult { padding:14px; color:var(--muted); }
   .chips { text-align:center; margin:10px 0 4px; }
+  .chip.on { background:var(--gold); border-color:var(--gold); color:#fff; font-weight:700; }
+  .chiphint { text-align:center; font-size:.8rem; color:var(--muted); margin-top:2px; }
+  .photoscope { margin:6px 0 10px; font-weight:600; color:var(--blue); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .photoscope select { padding:8px 10px; font-size:.95rem; border:2px solid var(--gold); border-radius:10px; background:#fff8e8; font-family:inherit; max-width:100%; }
+  .card .codes { display:block; margin-top:8px; text-align:center; font-size:.85rem; color:var(--blue); background:none; border:0; cursor:pointer; text-decoration:underline; font-family:inherit; width:100%; }
   .chip { display:inline-block; margin:4px; padding:6px 12px; border-radius:20px; background:#fff; border:1px solid #c8d3e0;
           color:var(--blue); font-size:.9rem; cursor:pointer; }
 
@@ -107,10 +112,12 @@
   <div class="scope"><label for="scope">Search in:</label>
     <select id="scope"><option value="">📚 All catalogues</option></select></div>
   <div class="chips" id="chips"></div>
+  <div class="chiphint">Tap a catalogue to search only its codes and photos</div>
   <div class="photo-cta"><button id="photoBtn" type="button">📷 Find a design from a photo</button></div>
   <section id="photo" hidden>
     <h2>Find a design from a photo</h2>
     <p class="hint">Upload or take a clear photo of the laminate. Fill the frame with the design, avoid shadows and glare.</p>
+    <div class="photoscope"><label for="scope2">Compare with:</label><select id="scope2"></select></div>
     <label class="pick">📁 Choose / take photo<input id="photoFile" type="file" accept="image/*" hidden></label>
     <div id="photoWork" hidden>
       <div class="cropwrap"><canvas id="photoCanvas"></canvas></div>
@@ -135,6 +142,7 @@
 </div>
 <footer>
   Catalogues by Advance Decorative Laminates · Official website: <a href="https://www.advancelam.com" rel="noopener">advancelam.com</a>
+  <div style="margin-top:6px;font-size:.75rem">Version 6 · 20 Dec 2026 · 2,615 designs</div>
 </footer>
 <script>
 const catalogues = [
@@ -181,16 +189,20 @@ for (const g of catalogues) {
   const sec = document.createElement("section");
   sec.innerHTML = `<h2>${g.group}</h2><div class="grid">` +
     all.filter(c => c.group === g.group).map(c =>
-      `<div class="card"><h3>${esc(c.title)}</h3><div class="meta">${esc(c.note)}</div>${buttons(c)}</div>`).join("") +
+      `<div class="card"><h3>${esc(c.title)}</h3><div class="meta">${esc(c.note)}</div>${buttons(c)}<button class="codes" type="button" data-scope="${c.file.replace(/\.pdf$/, "")}">🔍 Search codes &amp; photos in this catalogue</button></div>`).join("") +
     `</div>`;
   list.appendChild(sec);
 }
 
-// Quick-search chips
-const chips = ["Nexa", "USA", "Omega", "1mm", "SPC", "Acrylic", "Flutes", "Ceiling", "Exterior"];
-document.getElementById("chips").innerHTML = chips.map(w => `<span class="chip">${w}</span>`).join("");
-document.getElementById("chips").addEventListener("click", e => {
-  if (e.target.classList.contains("chip")) { q.value = e.target.textContent; update(); q.focus(); }
+// Catalogue chips: tap to search only that catalogue (codes and photos)
+const chips = [["📚 All",""],["Nexa","nexa-laminate"],["USA","usa-collection"],["Omega","omega-series-0.8mm"],["1mm","one-mm-laminate-1mm"],
+  ["SPC","spc-laminate"],["SPF","spf-laminate"],["Acrylic","acrylic-pu-laminate"],["Xclusive","xclusive-designs"],["Exterior","ewc-exterior-wall-cladding"]];
+const chipBox = document.getElementById("chips");
+chipBox.innerHTML = chips.map(([w, v]) => `<span class="chip" data-scope="${v}">${w}</span>`).join("");
+chipBox.addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) setScope(c.dataset.scope); });
+list.addEventListener("click", e => {
+  const b = e.target.closest(".codes"); if (!b) return;
+  setScope(b.dataset.scope); window.scrollTo({ top:0, behavior:"smooth" }); setTimeout(() => q.focus(), 400);
 });
 
 // Suggestions
@@ -240,8 +252,15 @@ for (const g of catalogues) {
 window.getScope = () => scopeSel.value;
 window.scopeTitle = () => scopeSel.value ? scopeSel.options[scopeSel.selectedIndex].textContent : "all catalogues";
 window.inScope = list => scopeSel.value ? list.filter(d => d.cat === scopeSel.value) : list;
+const scopeSel2 = document.getElementById("scope2");
+scopeSel2.innerHTML = scopeSel.innerHTML;
+function setScope(v) { scopeSel.value = v; scopeSel.dispatchEvent(new Event("change")); }
+scopeSel2.addEventListener("change", () => setScope(scopeSel2.value));
 scopeSel.addEventListener("change", () => {
   scopeSel.classList.toggle("on", !!scopeSel.value);
+  scopeSel2.value = scopeSel.value;
+  chipBox.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.scope === scopeSel.value));
+  q.placeholder = scopeSel.value ? "Search code or name in " + scopeTitle() + "…" : "Search catalogue or design code… e.g. Nexa, 9172";
   designTerm = ""; if (q.value.trim()) update();
   document.dispatchEvent(new Event("scopechange"));
 });
@@ -320,6 +339,7 @@ q.addEventListener("keydown", e => {
   else if (e.key === "Escape") { box.style.display = "none"; }
 });
 clearBtn.addEventListener("click", () => { q.value = ""; update(); q.focus(); });
+chipBox.querySelector('.chip[data-scope=""]').classList.add("on");
 document.addEventListener("click", e => { if (!e.target.closest(".searchbox") && !e.target.closest(".chips")) box.style.display = "none"; });
 
 // Share: sends the PDF file itself. The phone's share menu asks which app to use.
@@ -392,7 +412,7 @@ document.getElementById("shClose").onclick = closeSheet;
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 </script>
-<script src="match/features.js?v=5"></script>
-<script src="match/photo.js?v=5"></script>
+<script src="match/features.js?v=6"></script>
+<script src="match/photo.js?v=6"></script>
 </body>
 </html>
