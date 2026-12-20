@@ -61,6 +61,9 @@
   #sheet .go:disabled { background:#b9e9cb; cursor:default; }
   #sheet .status { font-size:.9rem; color:var(--blue); min-height:1.2em; margin-top:6px; text-align:center; }
   .photo-cta { text-align:center; margin:6px 0 4px; }
+  .scope { max-width:640px; margin:10px auto 0; display:flex; gap:8px; align-items:center; justify-content:center; font-weight:600; color:var(--blue); }
+  #scope { flex:1; max-width:420px; padding:10px 12px; font-size:1rem; border:1px solid #c8d3e0; border-radius:10px; background:#fff; font-family:inherit; }
+  #scope.on { border:2px solid var(--gold); background:#fff8e8; }
   #photoBtn { background:var(--gold); color:#1f2a37; border:0; border-radius:24px; padding:11px 20px; font-weight:700; font-size:1rem; cursor:pointer; }
   #photo { background:#fff; border-radius:14px; padding:6px 16px 18px; margin-top:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
   #photo .hint { color:var(--muted); font-size:.88rem; margin:6px 0; }
@@ -100,6 +103,8 @@
     <button id="clear" aria-label="Clear search">×</button>
     <div id="suggest" role="listbox"></div>
   </div>
+  <div class="scope"><label for="scope">Search in:</label>
+    <select id="scope"><option value="">📚 All catalogues</option></select></div>
   <div class="chips" id="chips"></div>
   <div class="photo-cta"><button id="photoBtn" type="button">📷 Find a design from a photo</button></div>
   <section id="photo" hidden>
@@ -224,6 +229,21 @@ function highlight(title, term) {
 const norm = s => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const designKey = code => code.replace(/\s+[A-Z]{1,3}$/, "");
 let designHits = [], designTerm = "";
+// Catalogue scope: "" = all catalogues, else the catalogue's file name without .pdf
+const scopeSel = document.getElementById("scope");
+for (const g of catalogues) {
+  const og = document.createElement("optgroup"); og.label = g.group;
+  for (const c of g.items) { const o = document.createElement("option"); o.value = c.file.replace(/\.pdf$/, ""); o.textContent = c.title; og.appendChild(o); }
+  scopeSel.appendChild(og);
+}
+window.getScope = () => scopeSel.value;
+window.scopeTitle = () => scopeSel.value ? scopeSel.options[scopeSel.selectedIndex].textContent : "all catalogues";
+window.inScope = list => scopeSel.value ? list.filter(d => d.cat === scopeSel.value) : list;
+scopeSel.addEventListener("change", () => {
+  scopeSel.classList.toggle("on", !!scopeSel.value);
+  designTerm = ""; if (q.value.trim()) update();
+  document.dispatchEvent(new Event("scopechange"));
+});
 const GENERIC = new Set("the laminate laminates collection series panel panels designs flawless".split(" "));
 function searchDesigns(term, list) {
   // "USA 4101", "omega walnut": catalogue words narrow the search to that catalogue
@@ -269,15 +289,16 @@ function render() {
   const cats = results.map((c, i) => `<div class="sug${i === active ? " active" : ""}" role="option">
         <div class="t">${highlight(c.title, term)}</div>
         <div class="m">${esc(c.note)}</div>${buttons(c)}</div>`).join("");
-  const des = designTerm === term && designHits.length
-    ? `<div class="dsec">Designs (${designHits.length}${designHits.length === 12 ? "+" : ""})</div>` + designHits.map(designHtml).join("") : "";
+  const des = designTerm === scopeSel.value + "|" + term && designHits.length
+    ? `<div class="dsec">Designs in ${esc(scopeTitle())} (${designHits.length}${designHits.length === 12 ? "+" : ""})</div>` + designHits.map(designHtml).join("") : "";
   box.innerHTML = cats || des ? cats + des
-    : `<div class="noresult">Nothing found for “${esc(term)}”. Try a catalogue (Nexa, Flutes…) or a design code (e.g. 9172).</div>`;
+    : `<div class="noresult">Nothing found for “${esc(term)}” in ${esc(scopeTitle())}.${scopeSel.value ? " Try “All catalogues”." : " Try a catalogue (Nexa, Flutes…) or a design code (e.g. 9172)."}</div>`;
   box.style.display = "block";
-  if (designTerm !== term && norm(term).length >= 3 && window.loadDesignLib) {
+  const key = scopeSel.value + "|" + term;
+  if (designTerm !== key && norm(term).length >= 3 && window.loadDesignLib) {
     window.loadDesignLib().then(list => {
-      if (q.value !== term) return;
-      designHits = searchDesigns(term, list); designTerm = term; render();
+      if (q.value !== term || scopeSel.value + "|" + term !== key) return;
+      designHits = searchDesigns(term, inScope(list)); designTerm = key; render();
     }).catch(() => {});
   }
 }
@@ -365,7 +386,7 @@ document.getElementById("shClose").onclick = closeSheet;
 sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 </script>
-<script src="match/features.js?v=3"></script>
-<script src="match/photo.js?v=3"></script>
+<script src="match/features.js?v=4"></script>
+<script src="match/photo.js?v=4"></script>
 </body>
 </html>

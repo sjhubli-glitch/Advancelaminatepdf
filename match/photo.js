@@ -12,11 +12,17 @@
 
   let designsP = null;
   function loadDesigns() {
-    if (!designsP) designsP = fetch("match/designs.json?v=3").then(r => r.json()).then(d => (designs = d))
+    if (!designsP) designsP = fetch("match/designs.json?v=4").then(r => r.json()).then(d => (designs = d))
                                     .catch(e => { designsP = null; throw e; });
     return designsP;
   }
-  window.loadDesignLib = loadDesigns;          // shared with the code search box
+  window.loadDesignLib = loadDesigns;
+  const scoped = list => window.inScope ? window.inScope(list) : list;
+  const scopeName = () => window.scopeTitle ? window.scopeTitle() : "all catalogues";
+  document.addEventListener("scopechange", () => {
+    if (img) schedule();
+    else if (designs && !section.hidden) status.textContent = scoped(designs).length + " designs ready to compare in " + scopeName() + ".";
+  });          // shared with the code search box
   // Distance -> similarity %. Calibrated on catalogue swatches: the same design under
   // changed light usually scores 75-95%, a similar-looking design 55-70%, an unrelated one under 30%.
   const matchPct = d => Math.round(100 / (1 + Math.pow(d / 2, 1.5)));
@@ -24,7 +30,7 @@
   $("photoBtn").onclick = () => {
     section.hidden = false;
     section.scrollIntoView({ behavior:"smooth", block:"start" });
-    loadDesigns().then(d => { if (!img) status.textContent = d.length + " designs ready to compare."; })
+    loadDesigns().then(d => { if (!img) status.textContent = scoped(d).length + " designs ready to compare in " + scopeName() + "."; })
                  .catch(() => status.textContent = "Could not load the design library. Check internet and refresh.");
   };
 
@@ -71,7 +77,9 @@
     const cc = c.getContext("2d", { willReadFrequently:true }), b = cropBox();
     cc.drawImage(img, b.x, b.y, b.s, b.s, 0, 0, N, N);
     const q = SwatchFeatures.compute(cc.getImageData(0, 0, N, N).data);
-    const ranked = list.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
+    const pool = scoped(list);
+    if (!pool.length) { results.innerHTML = ""; status.textContent = "No designs from " + scopeName() + " are in the photo library yet."; return; }
+    const ranked = pool.map(d => ({ d, dist:SwatchFeatures.distance(q, d.f) })).sort((a, b) => a.dist - b.dist);
     // One card per design number; the letters after it (SH, SF, MG…) are finishes
     const key = code => code.replace(/\s+[A-Z]{1,3}$/, "");
     const finishes = {};
@@ -84,7 +92,7 @@
       const k = key(r.d.code); if (seen.has(k)) continue;
       seen.add(k); r.key = k; top.push(r); if (top.length === SHOW) break;
     }
-    status.textContent = "Closest designs, best match first. Match % shows how similar the colour and pattern look; light changes photos, so confirm on the catalogue page before ordering.";
+    status.textContent = "Closest designs in " + scopeName() + " (" + pool.length + " compared), best match first. Match % shows how similar the colour and pattern look; light changes photos, so confirm on the catalogue page before ordering.";
     results.innerHTML = top.map((r, i) => {
       const cat = catInfo(r.d.cat + ".pdf");
       return `<div class="card match"><img src="match/thumbs/${r.d.img}" alt="" loading="lazy">
