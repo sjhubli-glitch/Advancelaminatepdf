@@ -12,7 +12,7 @@
 
   let designsP = null;
   function loadDesigns() {
-    if (!designsP) designsP = fetch("match/designs.json?v=7").then(r => r.json()).then(d => (designs = d))
+    if (!designsP) designsP = fetch("match/designs.json?v=8").then(r => r.json()).then(d => (designs = d))
                                     .catch(e => { designsP = null; throw e; });
     return designsP;
   }
@@ -25,7 +25,7 @@
   });          // shared with the code search box
   // Distance -> similarity %. Calibrated on catalogue swatches: the same design under
   // changed light usually scores 75-95%, a similar-looking design 55-70%, an unrelated one under 30%.
-  const matchPct = d => Math.round(100 / (1 + Math.pow(d / 2, 1.5)));
+  const matchPct = d => Math.round(100 / (1 + Math.pow(d / 4, 1.5)));
 
   $("photoBtn").onclick = () => {
     section.hidden = false;

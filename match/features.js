@@ -59,7 +59,7 @@
   // Lower = more similar
   // Lighting in a photo shifts brightness a lot and colour a little, so lightness counts
   // least, colour hue more, and the pattern (grain, veins, texture) most.
-  const W = { L:0.25, AB:0.5, colour:0.05, hist:6, sd:0.08, edge:0, ori:3 };
+  const W = { L:0.25, AB:1, colour:0.3, hist:4, sd:0.08, edge:0, ori:3 };
   function distance(p, q) {
     const dL = (p.lab[0] - q.lab[0]) * W.L;
     const dA = p.lab[1] - q.lab[1], dB = p.lab[2] - q.lab[2];
